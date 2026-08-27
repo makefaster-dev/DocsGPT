@@ -1,12 +1,9 @@
 import './locale/i18n';
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 
-import Admin from './admin';
-import Agents from './agents';
-import SharedAgentGate from './agents/SharedAgentGate';
 import DocsGPT3 from './assets/cute_docsgpt3.svg';
 import ActionButtons from './components/ActionButtons';
 import AdminRoute from './components/AdminRoute';
@@ -15,18 +12,36 @@ import Spinner from './components/Spinner';
 import { Button } from './components/ui/button';
 import UploadToast from './components/UploadToast';
 import Conversation from './conversation/Conversation';
-import { SharedConversation } from './conversation/SharedConversation';
 import { EventStreamProvider } from './events/EventStreamProvider';
 import { useDarkTheme, useMediaQuery } from './hooks';
 import useDataInitializer from './hooks/useDataInitializer';
 import useTokenAuth from './hooks/useTokenAuth';
 import Navigation from './Navigation';
 import PageNotFound from './PageNotFound';
-import Setting from './settings';
-import Teams from './settings/Teams';
 import Notification from './components/Notification';
 import ToolApprovalToast from './notifications/ToolApprovalToast';
 import TeamNotificationToast from './notifications/TeamNotificationToast';
+
+// Route-level code splitting: everything except the entry Conversation route
+// loads on navigation instead of riding in the boot bundle.
+const Admin = lazy(() => import('./admin'));
+const Agents = lazy(() => import('./agents'));
+const SharedAgentGate = lazy(() => import('./agents/SharedAgentGate'));
+const SharedConversation = lazy(() =>
+  import('./conversation/SharedConversation').then((m) => ({
+    default: m.SharedConversation,
+  })),
+);
+const Setting = lazy(() => import('./settings'));
+const Teams = lazy(() => import('./settings/Teams'));
+
+function RouteFallback() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spinner />
+    </div>
+  );
+}
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -92,7 +107,9 @@ function MainLayout() {
         {/* Contain route render crashes so navigation stays usable;
             keyed by path so the boundary resets when the user leaves. */}
         <ErrorBoundary key={location.pathname}>
-          <Outlet />
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </div>
       <UploadToast />
@@ -161,8 +178,22 @@ export default function App() {
             }
           />
         </Route>
-        <Route path="/share/:identifier" element={<SharedConversation />} />
-        <Route path="/shared/agent/:agentId" element={<SharedAgentGate />} />
+        <Route
+          path="/share/:identifier"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <SharedConversation />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/shared/agent/:agentId"
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <SharedAgentGate />
+            </Suspense>
+          }
+        />
         <Route path="/*" element={<PageNotFound />} />
       </Routes>
     </div>
