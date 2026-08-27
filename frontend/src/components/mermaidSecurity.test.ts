@@ -8,7 +8,7 @@ describe('initializeSecureMermaid', () => {
   });
 
   it('ignores security-level downgrade attempts in init directives', async () => {
-    initializeSecureMermaid(false);
+    await initializeSecureMermaid(false);
     const storedPayload = [
       '%%{init: {"securityLevel":"loose"}}%%',
       'flowchart LR',
@@ -23,7 +23,7 @@ describe('initializeSecureMermaid', () => {
   });
 
   it('continues to accept ordinary diagrams', async () => {
-    initializeSecureMermaid(true);
+    await initializeSecureMermaid(true);
 
     const parsed = await mermaid.parse(
       'flowchart LR\n  A[Start] --> B[Finish]',
