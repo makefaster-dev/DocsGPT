@@ -56,6 +56,21 @@ export default function precompress(): Plugin {
       outDir = join(config.root, config.build.outDir);
     },
     async closeBundle() {
+      // Inline the entry stylesheet into the document: one fewer
+      // render-blocking request, and @font-face fetches start at HTML parse.
+      const indexPath = join(outDir, 'index.html');
+      if (existsSync(indexPath)) {
+        let html = await readFile(indexPath, 'utf8');
+        const linkRe =
+          /<link[^>]+rel="stylesheet"[^>]+href="\/(assets\/[^"]+\.css)"[^>]*>/g;
+        const matches = [...html.matchAll(linkRe)];
+        for (const match of matches) {
+          const css = await readFile(join(outDir, match[1]), 'utf8');
+          html = html.replace(match[0], `<style>${css}</style>`);
+        }
+        if (matches.length > 0) await writeFile(indexPath, html);
+      }
+
       const jobs: Promise<void>[] = [];
       for await (const file of walk(outDir)) {
         const ext = extname(file);
