@@ -101,13 +101,15 @@ export default function precompress(): Plugin {
           // server would send, so warm visits keep revalidating to 304s.
           const etag = `W/"${info.size}-${Math.round(info.mtimeMs)}"`;
           res.setHeader('Vary', 'Accept-Encoding');
-          // Short freshness window for the document: repeat visits within a
-          // minute skip the revalidation round trip but still pick up new
-          // deploys quickly. Other assets keep revalidating.
-          res.setHeader(
-            'Cache-Control',
-            ext === '.html' ? 'max-age=60' : 'no-cache',
-          );
+          // Content-hashed assets never change under the same URL, so repeat
+          // visits can skip revalidation entirely. The document gets a short
+          // freshness window instead: fast repeats, quick deploy pickup.
+          const cacheControl = relPath.startsWith('/assets/')
+            ? 'public, max-age=31536000, immutable'
+            : ext === '.html'
+              ? 'max-age=60'
+              : 'no-cache';
+          res.setHeader('Cache-Control', cacheControl);
           res.setHeader('ETag', etag);
           res.setHeader('Last-Modified', info.mtime.toUTCString());
           if (req.headers['if-none-match'] === etag) {
