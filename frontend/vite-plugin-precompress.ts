@@ -101,7 +101,13 @@ export default function precompress(): Plugin {
           // server would send, so warm visits keep revalidating to 304s.
           const etag = `W/"${info.size}-${Math.round(info.mtimeMs)}"`;
           res.setHeader('Vary', 'Accept-Encoding');
-          res.setHeader('Cache-Control', 'no-cache');
+          // Short freshness window for the document: repeat visits within a
+          // minute skip the revalidation round trip but still pick up new
+          // deploys quickly. Other assets keep revalidating.
+          res.setHeader(
+            'Cache-Control',
+            ext === '.html' ? 'max-age=60' : 'no-cache',
+          );
           res.setHeader('ETag', etag);
           res.setHeader('Last-Modified', info.mtime.toUTCString());
           if (req.headers['if-none-match'] === etag) {
