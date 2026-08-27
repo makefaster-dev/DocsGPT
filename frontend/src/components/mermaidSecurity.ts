@@ -1,4 +1,4 @@
-import mermaid, { type RenderResult } from 'mermaid';
+import type { Mermaid, RenderResult } from 'mermaid';
 
 export type MermaidSecurityLevel = 'strict' | 'sandbox';
 
@@ -9,15 +9,27 @@ type MermaidRenderOptions = {
   securityLevel: MermaidSecurityLevel;
 };
 
+// The diagram library is heavy and only needed once a diagram actually
+// renders, so it loads on demand instead of riding in the boot bundle.
+let mermaidLoader: Promise<Mermaid> | null = null;
+
+function loadMermaid(): Promise<Mermaid> {
+  if (!mermaidLoader) {
+    mermaidLoader = import('mermaid').then((mod) => mod.default);
+  }
+  return mermaidLoader;
+}
+
 // Mermaid's own render queue does not snapshot its process-global config.
 // Keep initialization and its matching render in one application-level task.
 let renderQueue: Promise<void> = Promise.resolve();
 
 /** Configure Mermaid immediately before one queued render. */
-export function initializeSecureMermaid(
+export async function initializeSecureMermaid(
   isDarkTheme: boolean,
   securityLevel: MermaidSecurityLevel = 'strict',
-): void {
+): Promise<void> {
+  const mermaid = await loadMermaid();
   mermaid.initialize({
     startOnLoad: false,
     theme: isDarkTheme ? 'dark' : 'default',
@@ -33,8 +45,9 @@ export function renderMermaidDiagram({
   isDarkTheme,
   securityLevel,
 }: MermaidRenderOptions): Promise<RenderResult> {
-  const render = () => {
-    initializeSecureMermaid(isDarkTheme, securityLevel);
+  const render = async () => {
+    await initializeSecureMermaid(isDarkTheme, securityLevel);
+    const mermaid = await loadMermaid();
     return mermaid.render(id, code);
   };
   const result = renderQueue.then(render, render);

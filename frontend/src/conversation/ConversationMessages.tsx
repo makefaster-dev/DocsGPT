@@ -1,6 +1,8 @@
 import {
   Fragment,
+  lazy,
   ReactNode,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -21,7 +23,9 @@ import {
 } from '../components/ui/message-scroller';
 import Hero from '../Hero';
 import { deriveArtifactChips } from './artifactChips';
-import ConversationBubble from './ConversationBubble';
+// Lazy: the bubble pulls the whole markdown/math/syntax-highlighting stack,
+// none of which is needed to paint the empty-conversation hero screen.
+const ConversationBubble = lazy(() => import('./ConversationBubble'));
 import { FEEDBACK, Query, Status } from './conversationModels';
 import StreamingStatusLine from './StreamingStatusLine';
 
@@ -266,45 +270,49 @@ export default function ConversationMessages({
   }
 
   return (
-    <MessageScrollerProvider autoScroll>
-      <MessageScroller>
-        <MessageScrollerViewport className="sm:pt-6 lg:pt-12">
-          <MessageScrollerContent
-            spacerClassName={
-              spacerCollapsed ? 'msc-spacer max-h-0' : 'msc-spacer'
-            }
-            className={`mx-auto pb-7 ${columnClass}`}
-          >
-            {headerContent}
-            {queries.map((query, index) => {
-              const responseView = renderResponseView(query, index);
-              return (
-                <Fragment key={`${index}-query-fragment`}>
-                  <MessageScrollerItem messageId={`q-${index}`} scrollAnchor>
-                    <ConversationBubble
-                      className={`${QUESTION_BUBBLE_MARGIN_BOTTOM} ${
-                        index === 0 ? FIRST_QUESTION_BUBBLE_MARGIN_TOP : ''
-                      }`}
-                      message={query.prompt}
-                      type="QUESTION"
-                      handleUpdatedQuestionSubmission={handleQuestionSubmission}
-                      questionNumber={index}
-                      sources={query.sources}
-                      filesAttached={query.attachments}
-                    />
-                  </MessageScrollerItem>
-                  {responseView && (
-                    <MessageScrollerItem messageId={`a-${index}`}>
-                      {responseView}
+    <Suspense fallback={null}>
+      <MessageScrollerProvider autoScroll>
+        <MessageScroller>
+          <MessageScrollerViewport className="sm:pt-6 lg:pt-12">
+            <MessageScrollerContent
+              spacerClassName={
+                spacerCollapsed ? 'msc-spacer max-h-0' : 'msc-spacer'
+              }
+              className={`mx-auto pb-7 ${columnClass}`}
+            >
+              {headerContent}
+              {queries.map((query, index) => {
+                const responseView = renderResponseView(query, index);
+                return (
+                  <Fragment key={`${index}-query-fragment`}>
+                    <MessageScrollerItem messageId={`q-${index}`} scrollAnchor>
+                      <ConversationBubble
+                        className={`${QUESTION_BUBBLE_MARGIN_BOTTOM} ${
+                          index === 0 ? FIRST_QUESTION_BUBBLE_MARGIN_TOP : ''
+                        }`}
+                        message={query.prompt}
+                        type="QUESTION"
+                        handleUpdatedQuestionSubmission={
+                          handleQuestionSubmission
+                        }
+                        questionNumber={index}
+                        sources={query.sources}
+                        filesAttached={query.attachments}
+                      />
                     </MessageScrollerItem>
-                  )}
-                </Fragment>
-              );
-            })}
-          </MessageScrollerContent>
-        </MessageScrollerViewport>
-        <MessageScrollerButton />
-      </MessageScroller>
-    </MessageScrollerProvider>
+                    {responseView && (
+                      <MessageScrollerItem messageId={`a-${index}`}>
+                        {responseView}
+                      </MessageScrollerItem>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+    </Suspense>
   );
 }

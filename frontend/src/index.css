@@ -636,13 +636,15 @@ Avoid over-scrolling in mobile browsers
   @font-face {
     font-family: 'Inter';
     font-weight: 100 200 300 400 500 600 700 800 900;
-    src: url('/fonts/Inter-Variable.ttf');
+    font-display: swap;
+    src: url('/fonts/Inter-Variable.woff2') format('woff2');
   }
 
   @font-face {
     font-family: 'IBMPlexMono-Medium';
     font-weight: 500;
-    src: url('/fonts/IBMPlexMono-Medium.ttf');
+    font-display: swap;
+    src: url('/fonts/IBMPlexMono-Medium.woff2') format('woff2');
   }
 
   /* Light mode specific autofill styles */

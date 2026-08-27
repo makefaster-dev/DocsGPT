@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 
-import DocsGPT3 from '../assets/cute_docsgpt3.svg';
+import DocsGPT3 from '../assets/cute_docsgpt3.png';
 import { selectToken } from '../preferences/preferenceSlice';
 import { AppDispatch } from '../store';
 import {
